@@ -5,7 +5,8 @@ This repository is an early-stage FRC smart power diagnostics project. Requireme
 ## Repository map
 
 - `hardware/`: Altium design sources and hardware design notes.
-- `firmware/`: STM32 firmware sources and build instructions once a target is selected.
+- `FRC_SMAPD.ioc`, `Core/`, `Drivers/`, and root IDE metadata: STM32CubeIDE startup project for STM32H753ZIT6.
+- `firmware/`: firmware build, regeneration, and development instructions.
 - `web-ui/`: diagnostics interface sources once the UI stack is selected.
 - `frc-integration/`: robot-side interfaces and examples once the protocol is selected.
 - `tools/`: development, capture, analysis, and validation utilities.
