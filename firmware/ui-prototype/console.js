@@ -147,7 +147,7 @@ const consoleInput = document.getElementById('console-input-text');
 
 function parseConsoleCommand(inputText) {
     if (!inputText.trim()) return; // nothing entered
-    sendCommandToServer(inputText);
+    //sendCommandToServer(inputText);
 
     
     logMessage("> " + inputText, 'console-log-command');
@@ -196,7 +196,6 @@ function logMessage(text, className = '') {
 
 
 
-
 // =======================================
 // === LISTENER FOR CONSOLE INTERATION ===
 // =======================================
@@ -227,4 +226,5 @@ consoleInput.addEventListener('keydown', (e) => {
         }
       }
     });
+
 

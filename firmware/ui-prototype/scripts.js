@@ -9,28 +9,75 @@ const portDropdowns = [];
 const PORTS = new portObjectsHandler(22);   // specify 22 ports in use
 
 
-function createChart(canvasID, title, labels, data, lineColor) {
-    return new Chart(document.getElementById(canvasID), {
+function createChart(canvasID, port, isVoltage, lineColor) {
+
+    const canvasEl = typeof canvasID === 'string'
+        ? document.getElementById(canvasID)
+        : canvasID;
+
+    if (!canvasEl) return null;
+
+    // Destroy existing chart on this canvas if one already exists
+    if (chartInstances[canvasEl.id]) {
+        chartInstances[canvasEl.id].destroy();
+    }
+
+    const chartData = port.getChartData();
+    const metricLabel = isVoltage ? 'Voltage (V)' : 'Current (A)';
+    const seriesData = isVoltage ? chartData.voltages : chartData.currents;
+
+    const chart = new Chart(canvasEl, {
         type: 'line',
         data: {
-            labels: labels,
+            labels: chartData.labels,
             datasets: [{
-                label: title,
-                data: data,
+                label: metricLabel,
+                data: seriesData,
                 borderColor: lineColor,
-                tension: 0.1
+                backgroundColor: lineColor,
+                tension: 0.1,
+                pointRadius: 0
             }]
         },
         options: {
             responsive: true,
+            maintainAspectRatio: false,
+            animation: false,
             plugins: {
                 title: {
                     display: true,
-                    text: title
+                    text: `${port.name} - ${metricLabel}`
+                }
+            },
+
+            scales: {
+                x: {
+                    ticks: {
+                        maxTicksLimit: 6
+                    }
                 }
             }
+            /*
+            scales: {
+                x: {
+                    type: 'linear',
+                    min: Date.now() - 60000,
+                    max: Date.now(),
+                    ticks: {
+                        maxTicksLimit: 6,
+                        callback: (val) => new Date(val).toLocaleTimeString([], {
+                            minute: '2-digit',
+                            second: '2-digit'
+                        })
+                    }
+                }
+            }
+                */
         }
     });
+
+    chartInstances[canvasEl.id] = chart;
+    return chart;
 }
 
 // =========================
@@ -51,7 +98,7 @@ class portDropdown {
         // for every port object, add its name as an option
         PORT_OBJECTS.forEach((port, index) => {
             const option = document.createElement('option');
-            option.value = index+1;
+            option.value = index;
             option.textContent = `#${port.id}: ${port.name}`;
 
             this.selectElement.appendChild(option); // add the new option to the array of options
@@ -80,7 +127,14 @@ function refreshAllDropdowns() {
 
 // add the dropdowns to the selection area
 const portSelectionArea = document.getElementById('port-selection-area');
-const chartDisplayArea = document.getElementById('chart-display-area')
+
+const chartInstances = {
+    chartA: null,
+    chartB: null,
+    chartC: null,
+    chartD: null
+};
+
 portSelectionArea.innerHTML = ''; // clear the inner HTML
 
 for(let i = 0; i < VISIBLE_PORTS; i++) {
@@ -96,79 +150,53 @@ for(let i = 0; i < VISIBLE_PORTS; i++) {
     portSelectionArea.appendChild(dropdownInstance.selectElement);
 }
 
-
+p0 = null;
+p1 = null;
 
 function displayCharts() {
-    chartDisplayArea.innerHTML = ''; 
 
-    portDropdowns.forEach((dropdown, index) => {
-        const selectedPortIndex = dropdown.selectElement.value;
+    p0 = PORT_OBJECTS[portDropdowns[0].selectElement.value];
+    p1 = PORT_OBJECTS[portDropdowns[1].selectElement.value];
+   
+    if (p0) {
+        createChart('chartA', p0, true, 'rgba(0,0,255,1');
+        createChart('chartB', p0, false, 'rgba(255,0,0,1');
+        p0.visible = true;
+    }
+    if (p1) {
+        createChart('chartC', p1, true, 'rgba(0,0,255,1');
+        createChart('chartD', p1, false, 'rgba(255,0,0,1');
+        p1.visible = true;
+    }
 
-        // Check if a valid port is selected (ignoring the default disabled prompt)
-        if (selectedPortIndex !== "") {
-            // Grab the actual port object from your global PORT_OBJECTS array
-            const port = PORT_OBJECTS[selectedPortIndex];
-            const chartData = port.getChartData(); // Fetches labels, voltages, currents
 
-            // 1. Create a container "card" for this port's charts
-            const portCard = document.createElement('div');
-            portCard.className = 'port-chart-card';
-            portCard.style.cssText = 'background: #fff; padding: 15px; margin-bottom: 20px; border-radius: 8px; border: 1px solid #ddd;';
-
-            // 2. Add a title showing the port's current name
-            const titleHeading = document.createElement('h3');
-            titleHeading.textContent = port.name;
-            portCard.appendChild(titleHeading);
-
-            // 3. Create unique IDs for the two canvases
-            const voltageCanvasId = `canvas-voltage-${index}`;
-            const currentCanvasId = `canvas-current-${index}`;
-
-            // Create wrapper divs or canvas elements directly
-            const voltageWrapper = document.createElement('canvas');
-            voltageWrapper.id = voltageCanvasId;
-            portCard.appendChild(voltageWrapper);
-
-            const currentWrapper = document.createElement('canvas');
-            currentWrapper.id = currentCanvasId;
-            portCard.appendChild(currentWrapper);
-
-            // 4. Append the card to the main display area FIRST (so DOM elements exist)
-            chartDisplayArea.appendChild(portCard);
-
-            // 5. NOW create the charts using your existing createChart function
-            createChart(
-                voltageCanvasId, 
-                `${port.name} - Voltage (V)`, 
-                chartData.labels, 
-                chartData.voltages, 
-                'rgba(75, 192, 192, 1)'
-            );
-
-            createChart(
-                currentCanvasId, 
-                `${port.name} - Current (A)`, 
-                chartData.labels, 
-                chartData.currents, 
-                'rgba(255, 99, 132, 1)'
-            );
-        }
-    });
 }
 
 function updateVisibleCharts() {
-    PORT_OBJECTS.forEach(element => {
+    chartInstances.forEach(element => {
         if(element.visible === true) {
-            // later code
+            
         }
     });
 
 }
 
+/*
+// generate random numbers for each port(() => {
+setInterval(() => {
+    PORT_OBJECTS.forEach(port => {
+        port.add(
+            Number((Math.random() * 24).toFixed(2)),
+            Number((Math.random() * 5).toFixed(2))
+        );
+    });
+    p1.update('none');
+    p0.update('none');
+}, 100);
+*/
 
 
-
-// AI GENERATED BELOW:
+/* AI GENERATED BELOW:
 
 // ==========================================
 // === SSE PACKET RECEIVER & SENDER SETUP ===
@@ -227,5 +255,4 @@ if (typeof parseConsoleCommand === 'function') {
 }
 
 
-
-
+*/
